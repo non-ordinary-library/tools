@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>비서재 · 예약 관리</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #100f0d; --surface: #1a1814; --surface2: #231f19;
+      --border: #2c2820; --text: #e5dfd5; --dim: #7a7268;
+      --accent: #c9a96a; --blue: #7a9fb5; --pink: #c07878;
+      --green: #7aaa86; --red: #b87070; --new: #88c4a0;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; display: flex; flex-direction: column; }
+    ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* HEADER */
+    .header { display: flex; align-items: center; gap: 10px; padding: 0 24px; height: 48px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+    .header-logo { font-size: 18px; }
+    .header-title { font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 600; color: var(--accent); letter-spacing: .06em; }
+    .header-sep { color: var(--border); font-size: 14px; margin: 0 2px; }
+    .header-sub { font-size: 12px; color: var(--dim); }
+    .header-date { margin-left: auto; font-size: 11px; color: var(--dim); }
+
+    /* MAIN SCROLL */
+    .main { flex: 1; overflow-y: auto; }
+    .container { max-width: 860px; margin: 0 auto; padding: 20px 24px 60px; }
+
+    /* BUTTONS */
+    .btn { padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; font-family: inherit; font-weight: 500; transition: all .15s; }
+    .btn-gold { background: var(--accent); color: #100f0d; } .btn-gold:hover { background: #d4b878; }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); } .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sheet { background: rgba(122,170,134,.12); color: var(--green); border: 1px solid rgba(122,170,134,.25); font-size: 11px; padding: 5px 11px; } .btn-sheet:hover { background: rgba(122,170,134,.22); }
+    .btn-sheet.ok { color: var(--new); border-color: var(--new); }
+
+    /* UPLOAD */
+    .upload-zone { border: 1.5px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; transition: all .2s; margin-bottom: 16px; }
+    .upload-zone:hover, .upload-zone.over { border-color: var(--accent); background: rgba(201,169,106,.04); }
+    .upload-zone.done { border-style: solid; border-color: var(--green); background: rgba(122,170,134,.06); }
+    .upload-zone .ico { font-size: 28px; margin-bottom: 8px; }
+    .upload-zone p { font-size: 13px; color: var(--dim); line-height: 1.7; }
+    .upload-zone strong { color: var(--text); }
+
+    /* SETTINGS */
+    .settings { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .setting-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; }
+    .setting-item.full { flex-basis: 100%; align-items: flex-start; flex-direction: column; gap: 6px; }
+    .setting-item label { font-size: 11px; color: var(--dim); white-space: nowrap; }
+    .setting-item input[type=text], .setting-item input[type=date] { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; color: var(--text); font-size: 12px; font-family: inherit; min-width: 0; }
+    .setting-item input:focus { outline: none; border-color: var(--accent); }
+    .key-save-hint { font-size: 10px; color: var(--green); opacity: 0; transition: opacity .3s; }
+    .key-save-hint.show { opacity: 1; }
+    .setting-item textarea { width: 100%; background: transparent; border: none; color: var(--text); font-size: 12px; font-family: inherit; resize: vertical; line-height: 1.7; }
+    .setting-item textarea:focus { outline: none; }
+
+    /* EMPTY */
+    .empty { text-align: center; padding: 56px 20px; color: var(--dim); }
+    .empty .ico { font-size: 32px; margin-bottom: 12px; }
+    .empty p { font-size: 13px; line-height: 2; }
+
+    /* PROGRAM GROUP */
+    .program-group { margin-bottom: 28px; }
+    .group-title { font-size: 13px; font-weight: 500; padding: 8px 0; margin-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+    .cnt { font-size: 11px; color: var(--dim); font-weight: 400; }
+    .badge-new { font-size: 10px; color: var(--new); font-weight: 400; }
+
+    /* SESSION CARD */
+    .session-card { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: var(--surface); }
+    .s-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; user-select: none; }
+    .s-head:hover { background: var(--surface2); }
+    .s-date { font-size: 13px; font-weight: 500; }
+    .s-time { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .s-badges { display: flex; align-items: center; gap: 6px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+    .b-n { background: rgba(201,169,106,.12); color: var(--accent); }
+    .b-f { background: rgba(192,120,120,.15); color: var(--pink); }
+    .b-m { background: rgba(122,159,181,.15); color: var(--blue); }
+    .chevron { font-size: 10px; color: var(--dim); transition: transform .2s; }
+    .session-card.open .chevron { transform: rotate(180deg); }
+    .s-body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--border); }
+    .session-card.open .s-body { display: block; }
+    .gender-section { margin-top: 14px; }
+    .gender-label { font-size: 11px; color: var(--dim); letter-spacing: .08em; margin-bottom: 6px; }
+    .gl-m { color: var(--blue); } .gl-f { color: var(--pink); }
+
+    /* ATT TABLE */
+    .att-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .att-table th { text-align: left; padding: 5px 8px; font-size: 10px; font-weight: 500; letter-spacing: .08em; color: var(--dim); border-bottom: 1px solid var(--border); }
+    .att-table td { padding: 8px; border-bottom: 1px solid rgba(44,40,32,.5); }
+    .att-table tr:last-child td { border-bottom: none; }
+    .att-table tr.is-new td:first-child { border-left: 2px solid var(--new); padding-left: 6px; }
+    .c-m { color: var(--blue); } .c-f { color: var(--pink); } .c-dim { color: var(--dim); font-size: 12px; }
+    .new-dot { display: inline-block; width: 5px; height: 5px; background: var(--new); border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+    .copy-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(44,40,32,.4); }
+    .col-hint { font-size: 10px; color: var(--dim); }
+    .col-hint span { color: rgba(122,114,104,.7); margin: 0 2px; }
+    .msg-btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+
+    /* CANCELLATION BLOCK */
+    .session-cancel-wrap { margin-top: 12px; border: 1px solid rgba(184,112,112,.22); border-radius: 6px; overflow: hidden; }
+    .session-cancel-toggle { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; user-select: none; background: rgba(184,112,112,.06); }
+    .session-cancel-toggle:hover { background: rgba(184,112,112,.1); }
+    .session-cancel-title { font-size: 11px; color: var(--red); font-weight: 500; flex: 1; }
+    .cancel-chevron { font-size: 9px; color: var(--red); transition: transform .2s; }
+    .session-cancel-wrap.open .cancel-chevron { transform: rotate(90deg); }
+    .session-cancel-body { display: none; }
+    .session-cancel-wrap.open .session-cancel-body { display: block; }
+    .cancel-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; border-top: 1px solid rgba(44,40,32,.3); font-size: 12px; }
+    .cancel-row.is-new-cancel { background: rgba(136,196,160,.05); border-left: 2px solid var(--new); }
+    .cancel-name { font-weight: 500; min-width: 64px; }
+    .cancel-date-str { color: var(--dim); font-size: 11px; }
+    .cancel-new-badge { font-size: 10px; font-weight: 500; color: var(--new); background: rgba(136,196,160,.12); border-radius: 3px; padding: 1px 5px; white-space: nowrap; }
+    .cancel-reason { color: var(--red); font-size: 11px; }
+
+    /* ORPHAN / UNMATCHED */
+    .orphan-card { border: 1px solid rgba(184,112,112,.25); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: rgba(184,112,112,.03); }
+    .orphan-head { padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .orphan-date { font-size: 12px; color: var(--dim); }
+    .orphan-label { font-size: 11px; color: var(--red); }
+    .unmatched-wrap { margin-top: 28px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(184,112,112,.2); }
+    .unmatched-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; user-select: none; background: rgba(184,112,112,.05); }
+    .unmatched-header:hover { background: rgba(184,112,112,.09); }
+    .unmatched-title { font-size: 13px; font-weight: 500; color: var(--dim); flex: 1; }
+    .unmatched-cnt { font-size: 11px; color: var(--red); }
+    .unmatched-body { display: none; }
+    .unmatched-wrap.open .unmatched-body { display: block; }
+    .unmatched-group { padding: 10px 14px; border-top: 1px solid rgba(44,40,32,.4); }
+    .unmatched-prog-name { font-size: 11px; color: var(--dim); letter-spacing: .06em; margin-bottom: 6px; }
+
+    /* MODAL */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 580px; max-height: 85vh; display: flex; flex-direction: column; }
+    .m-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .m-title { font-size: 14px; font-weight: 500; }
+    .m-close { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 18px; padding: 2px 6px; border-radius: 4px; } .m-close:hover { color: var(--text); }
+    .m-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+    .m-hint { font-size: 11px; color: var(--dim); margin-bottom: 10px; line-height: 1.7; }
+    .m-textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 14px; color: var(--text); font-size: 13px; font-family: inherit; line-height: 1.75; resize: vertical; min-height: 320px; }
+    .m-textarea:focus { outline: none; border-color: var(--accent); }
+    .m-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .copy-status { font-size: 11px; color: var(--dim); } .copy-status.ok { color: var(--green); }
+    .m-foot-btns { display: flex; gap: 8px; }
+
+    /* TOAST */
+    .rv-toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(8px); background: var(--green); color: #100f0d; padding: 9px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; opacity: 0; transition: all .22s; z-index: 400; pointer-events: none; white-space: nowrap; }
+    .rv-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* DRAG OVERLAY */
+    #dragOverlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(10,9,8,.88); align-items: center; justify-content: center; flex-direction: column; gap: 14px; pointer-events: none; }
+    #dragOverlay.visible { display: flex; }
+    #dragOverlay .drag-ico { font-size: 48px; }
+    #dragOverlay .drag-txt { font-size: 18px; font-weight: 500; color: var(--accent); }
+    #dragOverlay .drag-sub { font-size: 13px; color: var(--dim); }
+  </style>
+</head>
+<body>
+
+<div id="dragOverlay">
+  <div class="drag-ico">📄</div>
+  <div class="drag-txt">파일을 놓으세요</div>
+  <div class="drag-sub">.csv 네이버 예약 파일</div>
+</div>
+
+<header class="header">
+  <span class="header-logo">🐸</span>
+  <span class="header-title">비서재</span>
+  <span class="header-sep">|</span>
+  <span class="header-sub">예약 관리</span>
+  <span class="header-date" id="headerDate"></span>
+</header>
+
+<div class="main">
+  <div class="container">
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="ico">📄</div>
+      <p><strong>네이버 예약 CSV</strong>를 드래그하거나 클릭해서 업로드</p>
+      <input type="file" id="fileInput" accept=".csv" style="display:none">
+    </div>
+
+    <div class="settings">
+
+      <div class="setting-item">
+        <label>🆕 신규 기준일</label>
+        <input type="date" id="newThreshold">
+      </div>
+      <div class="setting-item">
+        <label>💌 오픈채팅방 · 소개팅 확장판</label>
+        <input type="text" id="ocDatingExt" placeholder="https://open.kakao.com/...">
+        <span class="key-save-hint" id="hintOcDatingExt">저장됨</span>
+      </div>
+      <div class="setting-item">
+        <label>💌 오픈채팅방 · 소셜 세션</label>
+        <input type="text" id="ocSocial" placeholder="https://open.kakao.com/...">
+        <span class="key-save-hint" id="hintOcSocial">저장됨</span>
+      </div>
+      <div class="setting-item">
+        <label>💌 오픈채팅방 · 라이트 멤버십</label>
+        <input type="text" id="ocLightMem" placeholder="https://open.kakao.com/...">
+        <span class="key-save-hint" id="hintOcLightMem">저장됨</span>
+      </div>
+      <div class="setting-item">
+        <label>💌 오픈채팅방 · 비서재 멤버십</label>
+        <input type="text" id="ocMem" placeholder="https://open.kakao.com/...">
+        <span class="key-save-hint" id="hintOcMem">저장됨</span>
+      </div>
+      <div class="setting-item">
+        <label>📝 소개서 링크 (소개팅 확장판)</label>
+        <input type="text" id="introFormLink" placeholder="https://forms.gle/...">
+        <span class="key-save-hint" id="hintIntro">저장됨</span>
+      </div>
+      <div class="setting-item full">
+        <label>💬 인삿말 (메시지 끝 "비서재 드림" 위에 일괄 적용)</label>
+        <textarea id="greetingMsg" rows="2" placeholder="예) 이제 곧 점심 시간! 든든한 점심 챙겨드시기로 해요😋"></textarea>
+      </div>
+    </div>
+
+    <div id="output">
+      <div class="empty">
+        <div class="ico">📋</div>
+        <p>CSV 파일을 업로드하면<br>프로그램별 예약자가 정리됩니다</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 메시지 모달 -->
+<div class="overlay" id="rvModal" style="display:none">
+  <div class="modal">
+    <div class="m-head"><span class="m-title" id="modalTitle">메시지</span><button class="m-close" onclick="closeModal()">✕</button></div>
+    <div class="m-body">
+      <p class="m-hint">✏️ 수정 후 복사하세요.</p>
+      <textarea class="m-textarea" id="modalText"></textarea>
+    </div>
+    <div class="m-foot">
+      <span class="copy-status" id="copyStatus">복사 후 문자 앱에 붙여넣기</span>
+      <div class="m-foot-btns">
+        <button class="btn btn-ghost" onclick="closeModal()">닫기</button>
+        <button class="btn btn-gold" onclick="copyMsg()">📋 복사</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="rv-toast" id="rv-toast"></div>
+
+<script>
+/* ── CONFIG ── */
+const DURATION = {
+  '소개팅': 2, '초고 클럽': 3, '대화 세션': 2, '소셜 세션': 3,
+  '지정 독서': 3, '자유 독서': 3, '게임': 2, '포틀럭': 3, '마술': 2
+};
+const PROG_ICONS = {
+  '소개팅':'💑', '멤버십':'🌿', '마술':'🪄', '게임':'🎲',
+  '포틀럭':'🥘', '참을 수 없는':'📖', '소셜 세션':'💬'
+};
+const NOW_MK = (()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;})();
+const NEXT_MK = (()=>{const d=new Date();d.setMonth(d.getMonth()+1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;})();
+
+const pad = n => String(n).padStart(2,'0');
+function getDur(n){for(const[k,v]of Object.entries(DURATION))if(n.includes(k))return v;return 2;}
+function pIcon(n){for(const[k,v]of Object.entries(PROG_ICONS))if(n.includes(k))return v;return'📚';}
+function ea(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function rvToast(msg){const t=document.getElementById('rv-toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ── 소개팅 판별 ──
+   isDating    : 소개팅 계열 전체 (기본 + 확장판)
+   isDatingExt : 확장판 (여 :00, 남 :05)
+   기본 소개팅  : 여 :30, 남 :35
+*/
+const isDating    = n => n.includes('소개팅');
+const isDatingExt = n => n.includes('확장판');
+const isMem       = n => n.includes('멤버십');
+
+/* ── HEADER DATE ── */
+(function(){
+  const d=new Date(),wds=['일','월','화','수','목','금','토'];
+  document.getElementById('headerDate').textContent=
+    `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${wds[d.getDay()]}요일`;
+})();
+
+/* ── 입장키 자동 저장 ── */
+(function(){
+  document.getElementById('ocDatingExt').value  = localStorage.getItem('bsj_oc_datingext')||'';
+  document.getElementById('ocSocial').value     = localStorage.getItem('bsj_oc_social')||'';
+  document.getElementById('ocLightMem').value   = localStorage.getItem('bsj_oc_lightmem')||'';
+  document.getElementById('ocMem').value        = localStorage.getItem('bsj_oc_mem')||'';
+  document.getElementById('introFormLink').value  = localStorage.getItem('bsj_introform')||'';
+})();
+let _kht={};
+function showKeyHint(id){const el=document.getElementById(id);el.classList.add('show');clearTimeout(_kht[id]);_kht[id]=setTimeout(()=>el.classList.remove('show'),1800);}
+document.getElementById('ocDatingExt').addEventListener('input',function(){localStorage.setItem('bsj_oc_datingext',this.value.trim());showKeyHint('hintOcDatingExt');});
+document.getElementById('ocSocial').addEventListener('input',function(){localStorage.setItem('bsj_oc_social',this.value.trim());showKeyHint('hintOcSocial');});
+document.getElementById('ocLightMem').addEventListener('input',function(){localStorage.setItem('bsj_oc_lightmem',this.value.trim());showKeyHint('hintOcLightMem');});
+document.getElementById('ocMem').addEventListener('input',function(){localStorage.setItem('bsj_oc_mem',this.value.trim());showKeyHint('hintOcMem');});
+document.getElementById('introFormLink').addEventListener('input',function(){localStorage.setItem('bsj_introform',this.value.trim());showKeyHint('hintIntro');});
+
+// 입장키 고정 링크
+function kl(monthKey){
+  return 'https://bit.ly/4e7sLpz';
+}
+function greeting(){return document.getElementById('greetingMsg')?.value.trim()||'';}
+function outro(){const g=greeting();return g?'\n\n'+g+'\n비서재 드림':'\n\n비서재 드림';}
+function ocDatingExt(){return document.getElementById('ocDatingExt').value.trim()||'[소개팅 확장판 오픈채팅방 링크]';}
+function ocSocial(){return document.getElementById('ocSocial').value.trim()||'[소셜 세션 오픈채팅방 링크]';}
+function ocLightMem(){return document.getElementById('ocLightMem').value.trim()||'[라이트 멤버십 오픈채팅방 링크]';}
+function ocMem(){return document.getElementById('ocMem').value.trim()||'[비서재 멤버십 오픈채팅방 링크]';}
+function ifLink(){return document.getElementById('introFormLink').value.trim()||'[소개서 작성 링크]';}
+
+/* ── 신규 기준일 초기화 ── */
+// 신규 기준일: 지난 CSV 업로드 전날로 자동 세팅 (첫 업로드면 어제 fallback)
+(function(){
+  const last = localStorage.getItem('bsj_last_upload_date');
+  const d = last ? new Date(last) : new Date();
+  d.setDate(d.getDate()-1);
+  document.getElementById('newThreshold').value = d.toISOString().split('T')[0];
+})();
+function gThresh(){const v=document.getElementById('newThreshold').value;if(v)return new Date(v+'T00:00:00');const d=new Date();d.setDate(d.getDate()-7);return d;}
+
+/* ── CSV PARSE ── */
+function parseCSVLine(line){
+  const res=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}else if(c===','&&!inQ){res.push(cur.trim().replace(/^"|"$/g,''));cur='';}else cur+=c;}
+  res.push(cur.trim().replace(/^"|"$/g,''));return res;
+}
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  const hIdx=lines.findIndex(l=>l.includes('예약번호'));if(hIdx===-1)return null;
+  const headers=parseCSVLine(lines[hIdx]);
+  return lines.slice(hIdx+1).filter(l=>l.trim().length>5).map(line=>{
+    const cells=parseCSVLine(line);const row={};headers.forEach((h,j)=>row[h]=cells[j]||'');return row;
+  });
+}
+
+/* ── DATE HELPERS ── */
+function pDate(str){
+  if(!str)return null;
+  const m=str.match(/(\d+)\.\s*(\d+)\.\s*(\d+)\.\(([월화수목금토일])\)\s*(오전|오후)\s*(\d+):(\d+)/);
+  if(!m)return null;
+  const[,yy,mo,dd,wd,ap,hs,ms]=m;
+  let h=parseInt(hs);const mi=parseInt(ms);
+  if(ap==='오후'&&h!==12)h+=12;if(ap==='오전'&&h===12)h=0;
+  const month=parseInt(mo),day=parseInt(dd),year=2000+parseInt(yy);
+  return{year,month,day,weekday:wd,hour:h,minute:mi,
+    monthKey:`${year}-${pad(month)}`,
+    sessionKey:`${year}-${pad(month)}-${pad(day)}-${pad(h)}-${pad(mi)}`,
+    displayDate:`${month}월 ${day}일 ${wd}요일`,
+    displayTime:`${pad(h)}:${pad(mi)}`,
+    dateKey:`${year}-${pad(month)}-${pad(day)}`};
+}
+function eTime(h,mi,dur){const t=h*60+mi+dur*60;return`${String(Math.floor(t/60)%24).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;}
+function gPhone4(p){return(p||'').replace(/[^0-9*]/g,'').slice(-4)||(p||'').slice(-4);}
+function gFirst(n){return(n||'').length>1?n.slice(1):n;}
+function gBirth(row){for(const k of Object.keys(row)){if(k.includes('생년')||k.includes('입력정보1')){const v=(row[k]||'').trim();if(!v)return'-';const m=v.match(/\d{4}/);return m?m[0]:v;}}return'-';}
+function gAmt(r){return(r['실결제금액']||r['결제금액']||'-').replace(/[,\s]/g,'');}
+
+// 신규 예약 여부 (예약 신청일 기준)
+function isNew(row){
+  const str=row['예약신청일시']||row['예약확정일시'];if(!str)return false;
+  const p=pDate(str);if(!p)return false;
+  return new Date(p.year,p.month-1,p.day)>=gThresh();
+}
+
+// 취소일시 추출 (Naver CSV 필드명 여러 경우 대응)
+function getCancelDate(row){
+  const keys=['취소일시','취소처리일시','취소신청일시','취소확정일시','예약취소일시'];
+  for(const k of keys){if(row[k]&&row[k].trim()){const d=pDate(row[k]);if(d)return d;}}
+  return null;
+}
+
+// 신규 취소 여부 (취소일시 기준, 없으면 예약신청일 fallback)
+function isNewCancel(row){
+  const cd=getCancelDate(row);
+  if(cd)return new Date(cd.year,cd.month-1,cd.day)>=gThresh();
+  return isNew(row);
+}
+
+function tsvDating(rows){return rows.map(r=>[r['예약자']||'',gPhone4(r['전화번호']||''),gBirth(r),gAmt(r)].join('\t')).join('\n');}
+function tsvOther(rows){return rows.map(r=>[r['예약자']||'',gFirst(r['예약자']||''),gPhone4(r['전화번호']||''),gAmt(r)].join('\t')).join('\n');}
+function shortDate(d){const m=d.match(/(\d+)월 (\d+)일 (.요일)/);return m?`${m[1]}/${m[2]}(${m[3][0]})`:d;}
+
+/* ── PROCESS DATA ── */
+function processData(rows){
+  // 확정 전체 포함 (멤버십 포함)
+  const confirmed=rows.filter(r=>r['상태']==='확정');
+  const cancelled=rows.filter(r=>r['상태']==='취소');
+  const programs={};
+
+  for(const row of confirmed){
+    const p=row['상품'];const d=pDate(row['이용일시']);if(!d)continue;
+    row._d=d;row._isNew=isNew(row);
+    if(!programs[p])programs[p]={};
+    // 소개팅 계열: 날짜+시(hour) 기준으로 같은 세션 묶음
+    const key=isDating(p)?`${d.monthKey}-${d.day}h${d.hour}`:d.sessionKey;
+    if(!programs[p][key])programs[p][key]=[];
+    programs[p][key].push(row);
+  }
+
+  // 취소: prog → dateKey → rows[]
+  const cancelMap={};
+  for(const row of cancelled){
+    const p=row['상품'];const d=pDate(row['이용일시']);
+    row._isNew=isNew(row);row._isNewCancel=isNewCancel(row);
+    row._cancelDate=getCancelDate(row);
+    if(!d){row._d=null;continue;}
+    row._d=d;
+    if(!cancelMap[p])cancelMap[p]={};
+    if(!cancelMap[p][d.dateKey])cancelMap[p][d.dateKey]=[];
+    cancelMap[p][d.dateKey].push(row);
+  }
+  return{programs,cancelled,cancelMap};
+}
+
+/* ── SESSION REGISTRY ── */
+let sessions={};let sc=0;
+function reg(p,r){const id=++sc;sessions[id]={program:p,rows:r};return id;}
+
+/* ── RENDER ALL ── */
+function renderAll({programs,cancelled,cancelMap}){
+  sessions={};sc=0;
+  const out=document.getElementById('output');
+  if(!programs||!Object.keys(programs).length){
+    out.innerHTML='<div class="empty"><div class="ico">🔍</div><p>확정된 예약이 없습니다.</p></div>';return;
+  }
+
+  let html='';
+  const sorted=Object.entries(programs).sort(([a],[b])=>{
+    if(isDating(a)&&!isDating(b))return-1;
+    if(!isDating(a)&&isDating(b))return 1;
+    return a.localeCompare(b,'ko');
+  });
+
+  const matchedKeys=new Set();
+
+  for(const[prog,sessMap]of sorted){
+    const all=Object.values(sessMap).flat();
+    const total=all.length,hasNew=all.some(r=>r._isNew);
+    html+=`<div class="program-group">
+      <div class="group-title">${pIcon(prog)} ${prog} <span class="cnt">총 ${total}명</span>${hasNew?' <span class="badge-new">🆕 신규</span>':''}</div>`;
+
+    for(const[,rows]of Object.entries(sessMap).sort(([a],[b])=>a.localeCompare(b))){
+      const d=rows[0]._d;
+      const sessCancels=(cancelMap[prog]||{})[d.dateKey]||[];
+      sessCancels.forEach(()=>matchedKeys.add(`${prog}::${d.dateKey}`));
+      html+=isDating(prog)?rDating(prog,rows,sessCancels):rOther(prog,rows,sessCancels);
+    }
+
+    // 이 프로그램의 취소 중 confirmed 날짜 없는 것 (전체 취소된 세션)
+    const confirmedDates=new Set(Object.values(sessMap).flat().map(r=>r._d.dateKey));
+    for(const[dk,crows]of Object.entries(cancelMap[prog]||{})){
+      if(!confirmedDates.has(dk)){
+        matchedKeys.add(`${prog}::${dk}`);
+        html+=rOrphanCancels(crows);
+      }
+    }
+    html+='</div>';
+  }
+
+  // 아무 확정 프로그램에도 매칭 안 된 취소
+  const unmatched=cancelled.filter(r=>r._d&&!matchedKeys.has(`${r['상품']}::${r._d.dateKey}`));
+  if(unmatched.length)html+=rUnmatched(unmatched);
+
+  out.innerHTML=html;
+  bindOutput();
+}
+
+/* ── 소개팅 렌더 (기본 + 확장판 공통) ── */
+function rDating(prog,rows,sessionCancels){
+  const isExt=isDatingExt(prog);
+  // 기본 소개팅: 여=:30, 남=:35 / 확장판: 여=:00, 남=:05
+  const femMin=isExt?0:30, malMin=isExt?5:35;
+  const startMin=isExt?'00':'30';
+
+  const fem=rows.filter(r=>r._d.minute===femMin);
+  const mal=rows.filter(r=>r._d.minute===malMin);
+  const ref=fem[0]||mal[0]||rows[0];const d=ref._d;const dur=getDur(prog);
+
+  const fF=fem.length?reg(prog,fem):null;
+  const fM=mal.length?reg(prog,mal):null;
+  const fA=reg(prog,[...fem,...mal]);
+
+  let bdg='';
+  if(fem.length)bdg+=`<span class="badge b-f">여 ${fem.length}</span>`;
+  if(mal.length)bdg+=`<span class="badge b-m">남 ${mal.length}</span>`;
+
+  const gR=(list,cls)=>list.map(r=>`<tr class="${r._isNew?'is-new':''}">
+    <td class="${cls}">${r['예약자']||'-'}${r._isNew?'<span class="new-dot"></span>':''}</td>
+    <td>${gPhone4(r['전화번호']||'')}</td><td>${gBirth(r)}</td><td>${gAmt(r)}</td>
+  </tr>`).join('');
+
+  let body='';
+  if(fem.length)body+=`
+    <div class="gender-section">
+      <div class="gender-label"><span class="gl-f">여성 (${fem.length}명) · ${pad(d.hour)}:${startMin} 예약</span></div>
+      <table class="att-table"><thead><tr><th>이름</th><th>연락처뒷4</th><th>생년</th><th>이용료</th></tr></thead>
+      <tbody>${gR(fem,'c-f')}</tbody></table>
+      <div class="copy-row"><span class="col-hint">이름<span>·</span>연락처뒷4<span>·</span>생년<span>·</span>이용료</span>
+      ${fF?`<button class="btn btn-sheet" data-sheet="1" data-sid="${fF}" data-fmt="dating">📋 여성 복사</button>`:''}</div>
+    </div>`;
+  if(mal.length)body+=`
+    <div class="gender-section" style="margin-top:14px">
+      <div class="gender-label"><span class="gl-m">남성 (${mal.length}명) · ${pad(d.hour)}:${isExt?'05':'35'} 예약</span></div>
+      <table class="att-table"><thead><tr><th>이름</th><th>연락처뒷4</th><th>생년</th><th>이용료</th></tr></thead>
+      <tbody>${gR(mal,'c-m')}</tbody></table>
+      <div class="copy-row"><span class="col-hint">이름<span>·</span>연락처뒷4<span>·</span>생년<span>·</span>이용료</span>
+      ${fM?`<button class="btn btn-sheet" data-sheet="1" data-sid="${fM}" data-fmt="dating">📋 남성 복사</button>`:''}</div>
+    </div>`;
+
+  body+=rSessionCancels(sessionCancels);
+  body+=isExt?
+    `<div class="msg-btns">
+      <button class="btn btn-gold" data-msg="1" data-sid="${fA}" data-mtype="datingExtConfirm">💌 공지방 안내</button>
+    </div>`:
+    `<div class="msg-btns">
+      <button class="btn btn-gold" data-msg="1" data-sid="${fA}" data-mtype="datingConfirm">✉ 진행 확정</button>
+      <button class="btn btn-ghost" data-msg="1" data-sid="${fA}" data-mtype="datingKey">🗝 입장키</button>
+    </div>`;
+
+  return`<div class="session-card">
+    <div class="s-head">
+      <div><div class="s-date">${d.displayDate}</div>
+      <div class="s-time">${pad(d.hour)}:${startMin} 시작 · ${dur}시간</div></div>
+      <div class="s-badges">${bdg}<span class="chevron">▼</span></div>
+    </div>
+    <div class="s-body">${body}</div>
+  </div>`;
+}
+
+/* ── 일반 프로그램 렌더 ── */
+function rOther(prog,rows,sessionCancels){
+  const d=rows[0]._d;const dur=getDur(prog);const sid=reg(prog,rows);
+  const trs=rows.map(r=>`<tr class="${r._isNew?'is-new':''}">
+    <td>${r['예약자']||'-'}${r._isNew?'<span class="new-dot"></span>':''}</td>
+    <td class="c-dim">${gFirst(r['예약자']||'')}</td>
+    <td>${gPhone4(r['전화번호']||'')}</td><td>${gAmt(r)}</td>
+  </tr>`).join('');
+
+  return`<div class="session-card">
+    <div class="s-head">
+      <div><div class="s-date">${d.displayDate}</div>
+      <div class="s-time">${d.displayTime} - ${eTime(d.hour,d.minute,dur)} · ${dur}시간</div></div>
+      <div class="s-badges"><span class="badge b-n">${rows.length}명</span><span class="chevron">▼</span></div>
+    </div>
+    <div class="s-body">
+      <table class="att-table" style="margin-top:12px">
+        <thead><tr><th>전체이름</th><th>이름</th><th>연락처뒷4</th><th>이용료</th></tr></thead>
+        <tbody>${trs}</tbody>
+      </table>
+      <div class="copy-row">
+        <span class="col-hint">전체이름<span>·</span>이름<span>·</span>연락처뒷4<span>·</span>이용료</span>
+        <button class="btn btn-sheet" data-sheet="1" data-sid="${sid}" data-fmt="other">📋 시트 복사</button>
+      </div>
+      ${rSessionCancels(sessionCancels)}
+      <div class="msg-btns">
+        <button class="btn btn-gold" data-msg="1" data-sid="${sid}" data-mtype="otherConfirm">${isMem(prog)?'💌 채팅방 안내':'✉ 참여 확정'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── 세션 내 취소 블록 ── */
+function rSessionCancels(cancels){
+  if(!cancels||!cancels.length)return'';
+  const newCount=cancels.filter(r=>r._isNewCancel).length;
+  const badge=newCount>0?` <span style="color:var(--new);font-size:10px;font-weight:500">신규 ${newCount}건 포함</span>`:'';
+  const rows=cancels.map(r=>{
+    const cd=r._cancelDate;
+    const dateStr=cd?`${cd.month}/${cd.day} ${cd.displayTime} 취소`
+      :(r._d?`${r._d.displayDate} 예약`:'');
+    const isNC=r._isNewCancel;
+    return`<div class="cancel-row${isNC?' is-new-cancel':''}">
+      <span class="cancel-name">${r['예약자']||'-'}</span>
+      ${isNC?'<span class="cancel-new-badge">🆕 신규</span>':''}
+      ${dateStr?`<span class="cancel-date-str">${dateStr}</span>`:''}
+      ${r['취소사유']?`<span class="cancel-reason">${r['취소사유']}</span>`:''}
+    </div>`;
+  }).join('');
+  return`<div class="session-cancel-wrap">
+    <div class="session-cancel-toggle">
+      <span class="cancel-chevron">▶</span>
+      <span class="session-cancel-title">⚠️ 취소 ${cancels.length}건${badge}</span>
+    </div>
+    <div class="session-cancel-body">${rows}</div>
+  </div>`;
+}
+
+/* ── 확정 없이 취소만 있는 세션 ── */
+function rOrphanCancels(cancels){
+  const d=cancels[0]._d;
+  return`<div class="orphan-card">
+    <div class="orphan-head">
+      <div><div class="orphan-date">${d?d.displayDate:'날짜 불명'}</div>
+      <div class="orphan-label">확정 없이 취소만 존재</div></div>
+      <span class="badge" style="background:rgba(184,112,112,.12);color:var(--red)">취소 ${cancels.length}건</span>
+    </div>
+    <div style="padding:0 16px 10px">${rSessionCancels(cancels).replace('session-cancel-wrap','session-cancel-wrap open')}</div>
+  </div>`;
+}
+
+/* ── 매칭 안 된 취소 ── */
+function rUnmatched(cancelled){
+  const byProg={};
+  for(const r of cancelled){
+    const p=r['상품']||'기타';
+    if(!byProg[p])byProg[p]=[];byProg[p].push(r);
+  }
+  let inner='';
+  for(const[prog,rows]of Object.entries(byProg)){
+    inner+=`<div class="unmatched-group"><div class="unmatched-prog-name">${pIcon(prog)} ${prog}</div>`;
+    inner+=rSessionCancels(rows).replace('session-cancel-wrap','session-cancel-wrap open');
+    inner+='</div>';
+  }
+  const total=cancelled.length;
+  return`<div class="unmatched-wrap">
+    <div class="unmatched-header">
+      <span class="unmatched-title">❌ 기타 취소 내역</span>
+      <span class="unmatched-cnt">${total}건</span>
+      <span class="chevron" style="margin-left:8px">▼</span>
+    </div>
+    <div class="unmatched-body">${inner}</div>
+  </div>`;
+}
+
+/* ── OUTPUT 이벤트 바인딩 ── */
+function bindOutput(){
+  document.querySelectorAll('.s-head').forEach(h=>
+    h.addEventListener('click',()=>h.closest('.session-card').classList.toggle('open')));
+  document.querySelector('.unmatched-header')?.addEventListener('click',()=>
+    document.querySelector('.unmatched-wrap')?.classList.toggle('open'));
+  document.querySelectorAll('.session-cancel-toggle').forEach(t=>
+    t.addEventListener('click',()=>t.closest('.session-cancel-wrap').classList.toggle('open')));
+  document.querySelectorAll('[data-msg]').forEach(btn=>
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const{sid,mtype}=btn.dataset;
+      const{program,rows}=sessions[parseInt(sid)];
+      openModal(mtype,program,rows);
+    }));
+  document.querySelectorAll('[data-sheet]').forEach(btn=>
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const{sid,fmt}=btn.dataset;const{rows}=sessions[parseInt(sid)];
+      const tsv=fmt==='dating'?tsvDating(rows):tsvOther(rows);
+      navigator.clipboard.writeText(tsv).then(()=>{
+        const o=btn.textContent;btn.textContent='✓ 복사됨';btn.classList.add('ok');
+        setTimeout(()=>{btn.textContent=o;btn.classList.remove('ok');},2000);
+      });
+    }));
+}
+
+/* ── MESSAGES ── */
+
+// Template 1: 서재 소개팅 진행 확정
+function msgDC(rows){
+  const sr=rows.find(r=>r._d.minute===30)||rows.find(r=>r._d.minute===0)||rows[0];
+  const d=sr._d;
+  return`[서재 소개팅 진행 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n남녀 모두 최소 인원 모객이 되어, 프로그램 진행이 확정되었습니다. 자연스러운 분위기 속에서 즐겁게 알아가실 수 있도록 열심히 준비해 두겠습니다.\n\n구분 | 서재 소개팅\n일시 | ${d.displayDate} ${d.displayTime} (2시간 진행)\n\n● 프로그램 특성상 갑자기 연애를 시작하시거나 하는 이유로 성비가 맞지 않는 경우 프로그램 직전까지 취소 혹은 인원 조정이 필요할 수 있습니다. \n\n● 참가자 노쇼로 인한 인원 불균형에 대한 보상(비서재 프로그램 참여권 전달)을 중단합니다. 무료 참여이다보니, 80% 이상 노쇼하여, 다른 참여자분들에게 참여 기회를 드리지 못했기 때문입니다. \n\n프로그램 진행 전 입장키와 함께 안내 문자를 한 번 더 발송해 드립니다. 성비와 인원이 정해져있는 프로그램이라, 취소를 하실 경우 다른 참여자분의 참가를 함께 취소해야하는 등 불가피한 조정이 발생합니다. 혹시 일정의 변동이 생기실 경우 최대한 빨리 연락해 주시면 감사드리겠습니다. 모든 취소와 변경은 환불 규정을 따릅니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 2: 서재 소개팅 입장키 전달
+function msgDK(rows){
+  const sr=rows.find(r=>r._d.minute===30)||rows.find(r=>r._d.minute===0)||rows[0];
+  const d=sr._d;
+  return`[서재 소개팅 입장키 전달]\n안녕하세요, 비서재입니다🐸! \n\n작정하고 공격적으로 벌이는 소개팅을 지양합니다. 사랑은 비효율적인 감정인 걸요..♡ 가장 편안한 상태에서 알아가는 시간을 가지시길 바라요! 편안히 대화 나눌 준비만 하고 와주세요🙂‍↕️\n\n일시 | ${d.displayDate} ${d.displayTime} (2시간 진행)\n주소 | 한강로2가 98-2 지하 2호(네이버 지도 혹은 카카오맵에 '비서재' 검색)\n입장 방법 | 하단 입장키 링크로 도어락 제어\n⭐️ 준비물 | 신분증, 소장 책 한 권\n\n🚨 6명의 귀한 시간을 맞춰 잡은 약속입니다. 서로를 위해 노쇼 없이 참여 부탁드립니다.\n🚨 프로그램 시작 직전에는 현장 운영을 하고 있기 때문에, 연락이 어려울 수 있습니다. 종종 길을 어려워하시는 경우가 있어 설명을 덧붙입니다.\n- 돈룩업과 같은 건물 지하입니다. 주차장쪽 왼편을 보시면 유리문이 있고, 지하로 내려오시면 됩니다.\n- 타코부스와 칼국수집 사이, 삼계탕집 앞에 있습니다.\n\n🗝 입장키\n${kl(d.monthKey)}\n*15분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 3: 서재 소개팅 확장판 공지방 안내
+function msgDatingExtConfirm(rows){
+  const prog=rows[0]['상품']||'서재 소개팅 확장판';
+  const subtitle=prog.includes(':')?prog.split(':')[1].trim():prog;
+  const sr=rows.find(r=>r._d.minute===0)||rows.find(r=>r._d.minute===5)||rows[0];
+  const d=sr._d;
+  return`[${subtitle} 공지방 입장 안내]\n안녕하세요, 비서재입니다🐸! \n\n작정하고 공격적으로 벌이는 소개팅을 지양합니다. 사랑은 비효율적인 감정인 걸요..♡ 가장 편안한 상태에서 알아가는 시간을 가지시길 바라요! 편안히 대화 나눌 준비만 하고 와주세요🙂‍↕️\n\n💌 오픈 채팅방 입장(참가자 정보 확인, 현장 공지 전달)\n${ocDatingExt()}\n\n구분 | ${prog}\n일시 | ${d.displayDate} ${d.displayTime} (3시간 진행)\n주소 | 당산역 로네당(당산로 242 지하 1층)\n준비물 | 신분증\n\n● 모두가 귀한 시간을 맞춰 잡은 약속입니다. 서로를 위해 노쇼 없이 참여 부탁드립니다.\n\n● 소개서 작성을 아직 못하신 분들은 아래 링크로 제출 부탁드립니다. \n${ifLink()}\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 4: 1인 입장권 (시간대 자동 분기)
+function msgTicket(rows){
+  const d=rows[0]._d;
+  const slotLabel=d.hour<11?'오전 독서':d.hour<18?'오후 독서':'저녁 독서';
+  return`[비서재 1인 입장권 이용 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 1인 입장권 예약해 주셔서 감사합니다. 반가워요! 아래 몇 가지 주의사항 전달드립니다. 궁금한 점이 있으시다면 문자 남겨주세요.\n\n구분 | 1인 입장권 - ${slotLabel}\n일자 | ${d.displayDate}\n\n● 1인 입장권은 다른 이용자가 있을 수도 있습니다. 마주치면 가볍게 인사 나눠 주세요-!\n\n● 신청 인원 외 외부 인원 출입 시 즉시 퇴장 요청드리며, 환불은 되지 않습니다. 퇴장을 거부할 시 경찰 신고 등 추가 조치가 이루어질 수 있으니 양해 부탁드립니다.\n\n● 파티가 아닌 사유를 위한 공간입니다.\n\n● 다음 이용자를 위해 이용 시간을 준수해 주세요. 이용 시간 내 마무리 부탁드립니다.\n\n🕰️ 이용 시간\n아침 독서 07:00 - 11:00\n오후 독서 11:00 - 18:00\n저녁 독서 18:00 - 22:00\n\n🔖 비서재 이용 가이드(와이파이, 불 켜기 등)\nhttps://phew2024.notion.site/nol?source=copy_link\n\n🗝️ 입장키\n카카오톡 '잇소키'로 발송되었습니다. 링크는 복사해서 활용하셔도 되며, 혹시 받지 못하셨을 경우 꼭 회신해 주세요!\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 5: 대화 세션 / 대화 세션: 강의형
+function msgConversation(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다.\n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 별도 언급이 없는 경우, 따로 챙겨오셔야 할 준비물은 없습니다. 듣고 말할 준비만 가볍게 하고 와주세요.\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 6: 라이트 멤버십
+function msgLightMembership(){
+  return`[비서재 라이트 멤버십 채팅방 입장 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 라이트 멤버십에 신청해주셔서 감사합니다. 반가워요! 한 달 간 비서재를 온라인, 오프라인에서 맘껏 누리시기를 바랍니다.\n\n💌 오픈 채팅방 입장\n${ocLightMem()}\n\n남은 인사는 채팅방에서 이어 나눠요-!\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 7: 비서재 멤버십
+function msgMembership(){
+  return`[비서재 멤버십 채팅방 입장 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 멤버십에 신청해주셔서 감사합니다. 반가워요! 한 달 간 비서재에서 즐거운 시간 보내시기를 바랍니다.\n\n💌 오픈 채팅방 입장\n${ocMem()}\n\n남은 인사는 채팅방에서 이어 나눠요-!\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 8: 소셜 세션 (뻐꾸기 게임)
+function msgSocialSession(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다. 소셜 세션: 뻐꾸기 게임은 사전 과제가 있습니다. 오픈 채팅방에 입장해주시고 호스트의 안내를 따라주시면 되겠습니다😉🗯️\n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)} (3시간 진행)\n준비물 | 책 한 권, 랩탑(글 작성)\n\n💌 오픈 채팅방 입장\n${ocSocial()}\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 사전 과제와 준비물이 있는 세션입니다. 잊지 않고 챙기시면 더 재밌게 프로그램 참여하실 수 있을 거예요-!\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 9: 게임 나잇
+function msgGameNight(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다.\n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 별도 언급이 없는 경우, 따로 챙겨오셔야 할 준비물은 없습니다. 신나게 게임에 집중할 준비만 하고 와주세요!\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 10: 포틀럭 파티
+function msgPotluck(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다.\n\n구분 | 포틀럭 파티(게임 나잇 확장판)\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)} (3시간 진행)\n준비물 | 나눠 먹기 좋은 1인분의 먹을거리\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 포틀럭 파티는 진행 전 메뉴 준비를 위한 오픈 채팅방이 개설됩니다.\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 11: 초고 클럽
+function msgChogoClub(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다. \n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n준비물 | 랩탑(선택)\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 랩탑은 글을 쓰기 위한 준비물로, 종이에 직접 펜으로 글을 적고 싶으신 분들에게는 종이와 펜을 제공해드립니다. 다만 팔이 좀 아프실 수도 있어요.\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 12: 자유 독서
+function msgFreeReading(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다. \n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 읽을 책은 챙겨오셔도 좋고, 아무것도 안 가져오셔도 좋습니다. 비서재에 있는 책을 빌려드릴게요!\n\n🗝️ 입장키\n${kl(d.monthKey)}\n위 링크를 사용해서 출입하실 수 있습니다. 10분 전부터 입장이 가능하며, 프로그램 진행 시간에 한해 사용 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// Template 13: 자유 독서 (출장!)
+function msgFreeReadingOutside(program,rows){
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요! 아래 간단한 안내 사항 전달드립니다. \n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n장소 | 필동서재 절기(퇴계로37길 11 샘빌딩 3층 303호)\n\n● 사용하고 싶은 닉네임이 있으시다면 회신해 주세요. 없으시다면 실명을 사용하게 됩니다.\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다. \n\n● 읽을 책은 챙겨오셔도 좋고, 아무것도 안 가져오셔도 좋습니다. 필동서재 절기에 있는 책을 빌려드릴게요!\n\n● 입장은 10분 전부터 가능합니다.\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+// 프로그램명으로 메시지 함수 라우팅
+function msgByProgram(program,rows){
+  if(program.includes('1인 입장권'))return msgTicket(rows);
+  if(program.includes('대화 세션'))return msgConversation(program,rows);
+  if(program.includes('라이트 멤버십'))return msgLightMembership();
+  if(program.includes('멤버십'))return msgMembership();
+  if(program.includes('소셜 세션'))return msgSocialSession(program,rows);
+  if(program.includes('게임 나잇'))return msgGameNight(program,rows);
+  if(program.includes('포틀럭'))return msgPotluck(program,rows);
+  if(program.includes('초고 클럽'))return msgChogoClub(program,rows);
+  if(program.includes('출장'))return msgFreeReadingOutside(program,rows);
+  if(program.includes('자유 독서'))return msgFreeReading(program,rows);
+  // fallback
+  const d=rows[0]._d;const dur=getDur(program);
+  return`[비서재 프로그램 참여 확정 안내]\n안녕하세요, 비서재입니다🐸! \n\n비서재 프로그램에 신청해 주셔서 감사합니다. 반가워요!\n\n구분 | ${program}\n일자 | ${d.displayDate}\n이용 시간 | ${d.displayTime} - ${eTime(d.hour,d.minute,dur)}\n\n● 참여 취소는 네이버 예약에서 직접 해주시면 됩니다. 환불은 프로그램 7일 전까지 전액 가능합니다.\n\n🗝️ 입장키\n${kl(d.monthKey)}\n\n🙋 문의\n문의 사항은 문자로 남겨주시면 영업 시간 중 순차 답변 드리겠습니다.${outro()}`;
+}
+
+/* ── MODAL ── */
+function openModal(mtype,program,rows){
+  const titles={
+    datingConfirm:'서재 소개팅 · 진행 확정',
+    datingKey:'서재 소개팅 · 입장키',
+    datingExtConfirm:`${program} · 공지방 안내`,
+    otherConfirm:`${program} · 참여 확정`
+  };
+  let msg;
+  if(mtype==='datingConfirm')msg=msgDC(rows);
+  else if(mtype==='datingKey')msg=msgDK(rows);
+  else if(mtype==='datingExtConfirm')msg=msgDatingExtConfirm(rows);
+  else msg=msgByProgram(program,rows);
+  document.getElementById('modalTitle').textContent=titles[mtype]||'메시지';
+  document.getElementById('modalText').value=msg;
+  document.getElementById('copyStatus').textContent='복사 후 문자 앱에 붙여넣기';
+  document.getElementById('copyStatus').className='copy-status';
+  document.getElementById('rvModal').style.display='flex';
+}
+function closeModal(){document.getElementById('rvModal').style.display='none';}
+function copyMsg(){
+  navigator.clipboard.writeText(document.getElementById('modalText').value).then(()=>{
+    const el=document.getElementById('copyStatus');
+    el.textContent='✓ 복사됨!';el.className='copy-status ok';
+    setTimeout(()=>{el.textContent='복사 후 문자 앱에 붙여넣기';el.className='copy-status';},2200);
+  });
+}
+document.getElementById('rvModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+/* ── FILE UPLOAD ── */
+function loadFile(file){
+  if(!file||!file.name.endsWith('.csv')){alert('CSV 파일만 가능합니다.');return;}
+  const tr=enc=>new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.readAsText(file,enc);});
+  tr('UTF-8').then(text=>{
+    if(!text.includes('예약번호'))return tr('EUC-KR').then(t=>proc(t,file.name));
+    proc(text,file.name);
+  });
+}
+function proc(text,name){
+  const rows=parseCSV(text);if(!rows){alert('파싱 실패');return;}
+  // 이번 업로드 날짜 저장 (다음 업로드 때 신규 기준일 계산에 사용)
+  localStorage.setItem('bsj_last_upload_date', new Date().toISOString().split('T')[0]);
+  const zone=document.getElementById('uploadZone');
+  zone.className='upload-zone done';
+  zone.innerHTML=`<div class="ico">✅</div><p><strong>${ea(name)}</strong> · 총 ${rows.length}건 &nbsp;<span style="font-size:11px;color:var(--dim);cursor:pointer" id="reupload">다시 업로드</span></p>`;
+  document.getElementById('reupload')?.addEventListener('click',()=>fi.click());
+  renderAll(processData(rows));
+}
+
+const zone=document.getElementById('uploadZone');
+const fi=document.getElementById('fileInput');
+document.body.appendChild(fi);
+zone.addEventListener('click',e=>{if(e.target.id!=='reupload')fi.click();});
+fi.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);fi.value='';});
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('over'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('over');loadFile(e.dataTransfer.files[0]);});
+
+/* ── DRAG OVERLAY ── */
+(function(){
+  const ov=document.getElementById('dragOverlay');let d=0,t=null;
+  document.addEventListener('dragenter',e=>{e.preventDefault();d++;ov.classList.add('visible');clearTimeout(t);});
+  document.addEventListener('dragleave',e=>{e.preventDefault();d--;if(d<=0){t=setTimeout(()=>{ov.classList.remove('visible');d=0;},80);}});
+  document.addEventListener('dragover',e=>e.preventDefault());
+  document.addEventListener('drop',e=>{
+    e.preventDefault();ov.classList.remove('visible');d=0;
+    const f=e.dataTransfer?.files[0];
+    if(f&&f.name.endsWith('.csv'))loadFile(f);
+    else if(f)rvToast('.csv 파일만 지원합니다');
+  });
+})();
+</script>
+</body>
+</html>
